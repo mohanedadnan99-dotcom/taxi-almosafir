@@ -393,7 +393,7 @@ async function ogPage(req, env, url, slug) {
   const desc = `${inv.family} · ${ds} · ${inv.venue}${inv.area ? '، ' + inv.area : ''}`;
   const img = `${url.origin}/og/${encodeURIComponent(inv.tpl)}.jpg`;
   const meta = `<meta property="og:type" content="website"><meta property="og:site_name" content="نقش · دعوات رقمية"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(url.origin + '/' + slug)}"><meta property="og:image" content="${escH(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${escH(desc)}">`;
-  html = html.replace(/<!--OG-->[\s\S]*?<!--\/OG-->/, '').replace('<title>نقش · دعوات رقمية</title>', `<title>${escH(title)}</title>${meta}`);
+  html = html.replace(/<!--OG-->[\s\S]*?<!--\/OG-->/, '').replace(/<link rel="canonical"[^>]*>/, '').replace('<title>نقش · دعوات رقمية</title>', `<title>${escH(title)}</title><meta name="robots" content="noindex,nofollow">${meta}`);
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=120' } });
 }
 

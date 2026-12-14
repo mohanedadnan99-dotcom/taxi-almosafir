@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /$
+Allow: /og/
+Allow: /thumbs/
+Disallow: /api/
+Disallow: /panel
+Disallow: /edit
+Disallow: /admin
+Disallow: /paid
+Disallow: /
+
+Sitemap: https://naqsh.j8ji.com/sitemap.xml
