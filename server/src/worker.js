@@ -68,6 +68,26 @@ export default {
       if (req.method === 'GET' && (m = p.match(/^\/api\/manage\/([a-z0-9-]+)$/))) return await manageGet(env, m[1], url.searchParams.get('key') || '');
       if (req.method === 'POST' && (m = p.match(/^\/api\/edit\/([a-z0-9-]+)$/))) return await editInvite(req, env, m[1]);
       if (req.method === 'GET' && p === '/api/admin/orders') return await adminOrders(env, url.searchParams.get('key') || '');
+      if (req.method === 'POST' && p === '/api/ev') {
+        let e = ''; try { e = (await req.json()).e; } catch {}
+        if (!EVENTS.includes(e)) return json({ ok: false });
+        const k = `st:${bagDay(Date.now())}:${e}`, n = parseInt((await env.NAQSH.get(k)) || '0', 10) || 0;
+        await env.NAQSH.put(k, String(n + 1), { expirationTtl: 60 * 60 * 24 * 120 });
+        return json({ ok: true });
+      }
+      if (req.method === 'GET' && (m = p.match(/^\/api\/code\/([A-Za-z0-9]{2,20})$/))) {
+        const cd = await getCode(env, m[1]);
+        return cd ? json({ ok: true, code: cd.code, pct: cd.pct, label: cd.label || '' }) : json({ ok: false, error: 'كود الخصم غير صحيح أو منتهٍ' }, 404);
+      }
+      if (req.method === 'POST' && p === '/api/admin/codes') {
+        if (!env.ADMIN_KEY || url.searchParams.get('key') !== env.ADMIN_KEY) return json({ ok: false, error: 'غير مصرّح' }, 401);
+        let b = {}; try { b = await req.json(); } catch {}
+        const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20), pct = Math.round(Number(b.pct));
+        if (code.length < 2 || !(pct >= 1 && pct <= 70)) return json({ ok: false, error: 'الكود أو النسبة غير صحيحة' }, 400);
+        const v = { code, pct, label: String(b.label || '').slice(0, 60), active: b.active !== false, createdAt: Date.now() };
+        await env.NAQSH.put('code:' + code, JSON.stringify(v));
+        return json({ ok: true, code: v });
+      }
       if (req.method === 'POST' && (m = p.match(/^\/api\/ref\/([a-z0-9-]{3,30})$/))) {
         const s = m[1];
         if (!(await env.NAQSH.get('inv:' + s))) return json({ ok: false });
@@ -159,7 +179,12 @@ async function createOrder(req, env, url) {
   const [err, d] = validate(raw);
   if (err) return fail(err);
   const [tplName, tier] = TEMPLATES[d.tpl];
-  const total = PRICES[tier];
+  let total = PRICES[tier], code = null;
+  if (typeof raw.code === 'string' && raw.code.trim()) {
+    const cd = await getCode(env, raw.code);
+    if (!cd) return fail('كود الخصم غير صحيح أو منتهٍ');
+    code = cd.code; total = Math.max(1000, Math.round((PRICES[tier] * (100 - cd.pct)) / 100 / 250) * 250);
+  }
 
   // song (strong tier only)
   const song = form.get('song');
@@ -190,7 +215,7 @@ async function createOrder(req, env, url) {
     await env.NAQSH.put('song:' + ref, await song.arrayBuffer(), { expirationTtl: 2 * 86400, metadata: songMeta });
   }
   const from = typeof raw.from === 'string' && /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(raw.from) ? raw.from : null;
-  const order = { ref, status: 'pending', tier, total, tplName, data: d, song: songMeta, yt, from, createdAt: Date.now() };
+  const order = { ref, status: 'pending', tier, total, list: PRICES[tier], code, tplName, data: d, song: songMeta, yt, from, createdAt: Date.now() };
   await env.NAQSH.put('order:' + ref, JSON.stringify(order), { expirationTtl: 3 * 86400 });
 
   const origin = url.origin;
@@ -331,14 +356,19 @@ async function adminOrders(env, key) {
   if (!env.ADMIN_KEY || key.length !== env.ADMIN_KEY.length || !timingSafe(key, env.ADMIN_KEY)) return fail('غير مسموح', 403);
   const out = [];
   let cursor;
-  do { const l = await env.NAQSH.list({ prefix: 'order:', cursor }); for (const k of l.keys) { const o = JSON.parse((await env.NAQSH.get(k.name)) || 'null'); if (o) out.push({ ref: o.ref, status: o.status, waylStatus: o.waylStatus || null, tier: o.tier, total: o.total, tpl: o.data && o.data.tpl, slug: o.slug || (o.data && o.data.slug), groom: o.data && o.data.groom, song: !!o.song, createdAt: o.createdAt, paidAt: o.paidAt || null, from: o.from || null }) } cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  do { const l = await env.NAQSH.list({ prefix: 'order:', cursor }); for (const k of l.keys) { const o = JSON.parse((await env.NAQSH.get(k.name)) || 'null'); if (o) out.push({ ref: o.ref, status: o.status, waylStatus: o.waylStatus || null, tier: o.tier, total: o.total, tpl: o.data && o.data.tpl, slug: o.slug || (o.data && o.data.slug), groom: o.data && o.data.groom, song: !!o.song, createdAt: o.createdAt, paidAt: o.paidAt || null, from: o.from || null, code: o.code || null }) } cursor = l.list_complete ? null : l.cursor; } while (cursor);
   out.sort((a, b) => b.createdAt - a.createdAt);
   // which invitations bring new customers: visits from the signature + orders
   const refs = {};
   let c2;
   do { const l = await env.NAQSH.list({ prefix: 'refhit:', cursor: c2 }); for (const k of l.keys) { const s = k.name.slice(7); refs[s] = refs[s] || { slug: s, visits: 0, orders: 0, paid: 0 }; refs[s].visits = parseInt((await env.NAQSH.get(k.name)) || '0', 10) || 0; } c2 = l.list_complete ? null : l.cursor; } while (c2);
   for (const o of out) if (o.from) { const r = refs[o.from] = refs[o.from] || { slug: o.from, visits: 0, orders: 0, paid: 0 }; r.orders++; if (o.status === 'paid') r.paid++; }
-  return json({ ok: true, count: out.length, orders: out, refs: Object.values(refs).sort((a, b) => b.paid - a.paid || b.orders - a.orders || b.visits - a.visits) });
+  const codes = [];
+  let c3;
+  do { const l = await env.NAQSH.list({ prefix: 'code:', cursor: c3 }); for (const k of l.keys) { const v = JSON.parse((await env.NAQSH.get(k.name)) || 'null'); if (v) codes.push({ ...v, orders: out.filter(o => o.code === v.code).length, paid: out.filter(o => o.code === v.code && o.status === 'paid').length }); } c3 = l.list_complete ? null : l.cursor; } while (c3);
+  const stats = [];
+  for (let i = 0; i < 14; i++) { const day = bagDay(Date.now() - i * 864e5); const row = { day }; for (const e of EVENTS) row[e] = parseInt((await env.NAQSH.get(`st:${day}:${e}`)) || '0', 10) || 0; stats.push(row); }
+  return json({ ok: true, count: out.length, orders: out, codes, stats, refs: Object.values(refs).sort((a, b) => b.paid - a.paid || b.orders - a.orders || b.visits - a.visits) });
 }
 
 /* ---------- owner: manage + edit within 24h ---------- */
@@ -413,4 +443,13 @@ async function mediaAsset(req, env) {
   end = Math.min(end, size - 1);
   if (isNaN(start) || start < 0 || start > end) return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}` } });
   return new Response(buf.slice(start, end + 1), { status: 206, headers: { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+}
+
+const EVENTS = ['view', 'preview', 'start', 'step2', 'step3', 'step4', 'pay', 'share'];
+const bagDay = t => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);   // Baghdad date
+async function getCode(env, c) {
+  const code = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 2) return null;
+  const v = JSON.parse((await env.NAQSH.get('code:' + code)) || 'null');
+  return v && v.active ? v : null;
 }

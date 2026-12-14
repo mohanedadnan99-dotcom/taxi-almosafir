@@ -995,6 +995,14 @@ footer .linkbtn{color:#d6ccb6}
 .t-columns{--bg:linear-gradient(180deg,#fbfaf6,#efebe2);--ink:#2f2a22;--acc:#a07a35;--mut:#857b6a;--nf:'Aref Ruqaa',serif;--acc2:#6b4f1d;--nameIn:nmRise;--btnInk:#fff}
 .op-balloons .vhint{top:9%;bottom:auto;text-shadow:0 1px 10px rgba(255,255,255,.6)}.op-balloons .vhint .who{color:#b23a66}.op-balloons .vhint p{color:#6b5a70}
 .t-balloons{--bg:linear-gradient(180deg,#fbe9ee,#e6ecfb);--ink:#3a2a40;--acc:#c0457a;--mut:#7d6a86;--nf:'Aref Ruqaa',serif;--acc2:#7a3dc0;--nameIn:nmRise;--btnInk:#fff}
+.share-pv{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;z-index:30;display:inline-flex;align-items:center;gap:8px;font:600 14px var(--ui);padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,16,12,.55);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.demo-cta{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;font:600 16px var(--ui);padding:14px 26px;border-radius:999px;background:#f6eedb;color:#191510;text-decoration:none;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);white-space:nowrap}
+.codebox{margin-top:14px;padding:14px 16px;border:1px dashed var(--line2);border-radius:16px;background:#fbf8f1}
+.codebox label{font-size:14px;font-weight:600}.codebox small{font-weight:400;color:var(--muted)}
+.codein{display:flex;gap:8px;margin-top:8px}.codein input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
+.codebox .hint.ok{color:var(--ok)}.codebox .hint.bad{color:var(--bad)}
+.wa-float{background:#25d366;color:#fff}
+.pp-codeform{display:grid;grid-template-columns:1fr 90px;gap:8px;margin:10px 0}.pp-codeform input{padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:#fbf8f1;font:inherit}.pp-codeform #ncLabel{grid-column:1/-1}.pp-codeform .btn{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1173,6 +1181,7 @@ footer .linkbtn{color:#d6ccb6}
             <!-- step 4 -->
             <div class="pane" data-pane="4">
               <div class="summary" id="summary"></div>
+              <div class="codebox" id="codeBox"><label for="f-code">كود خصم <small>(اختياري)</small></label><div class="codein"><input type="text" id="f-code" maxlength="20" autocomplete="off" inputmode="latin" dir="ltr" placeholder="CODE"><button type="button" class="btn btn-ghost btn-sm" id="btnCode">تطبيق</button></div><p class="hint" id="codeMsg" aria-live="polite"></p></div>
               <label class="check" for="c1"><input type="checkbox" id="c1" class="agree"><span>شاهدتُ المعاينة كاملة وأعجبتني<small>جرّب «افتح كأنك ضيف» أسفل الهاتف قبل الدفع.</small></span></label>
               <label class="check" for="c2"><input type="checkbox" id="c2" class="agree"><span>الأسماء والتاريخ والمكان صحيحة</span></label>
               <label class="check" for="c3"><input type="checkbox" id="c3" class="agree"><span>أوافق على <button type="button" class="linkbtn" data-terms>الشروط وسياسة الاسترجاع</button><small>يبقى الرابط فعّالًا حتى ٣٠ يومًا بعد المناسبة، ويمكنك التعديل خلال ٢٤ ساعة من الدفع.</small></span></label>
@@ -1383,6 +1392,8 @@ footer .linkbtn{color:#d6ccb6}
 <div class="overlay full" id="fullView" role="dialog" aria-modal="true" aria-label="الدعوة كما يراها الضيف">
   <button class="x" type="button" data-close aria-label="إغلاق">✕</button>
   <button class="music-btn" type="button" id="musicBtn" aria-label="تشغيل أو إيقاف الأغنية"><span class="eq" id="musicEq"><i></i><i></i><i></i><i></i></span><span id="musicTxt">الأغنية</span></button>
+  <button class="share-pv" type="button" id="sharePv" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>أرسل المعاينة</button>
+  <a class="demo-cta" id="demoCta" href="#builder" hidden>أعجبتك؟ صمّم دعوتك الآن ←</a>
   <div class="inv-frame" id="fullFrame"></div>
 </div>
 
@@ -1393,6 +1404,8 @@ let LIVE=false;
 let DOMAIN='naqsh.j8ji.com';
 const PATH=location.pathname.replace(/\/+$/,'');
 const QS=new URLSearchParams(location.search);
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#wiz'))ev('start')},{passive:true});
+const LIVE_HOST=/(^|\.)j8ji\.com$|workers\.dev$|^127\.0\.0\.1$/.test(location.hostname)&&!/[?&]og=1/.test(location.search);
 (()=>{const r=(QS.get('ref')||'').toLowerCase();if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(r))return;
   try{localStorage.setItem('naqsh-ref',JSON.stringify({s:r,t:Date.now()}))}catch(e){}
   try{if(!sessionStorage.getItem('naqsh-ref-hit')){sessionStorage.setItem('naqsh-ref-hit','1');fetch('/api/ref/'+r,{method:'POST'}).catch(()=>{})}}catch(e){}
@@ -2011,10 +2024,16 @@ const lazyIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.
 document.querySelectorAll('.inv-frame.lazy').forEach(el=>{if(lazyIO)lazyIO.observe(el);else{el.innerHTML=thumbHTML(sample(el.dataset.k),el.dataset.k)}});
 document.getElementById('templates').addEventListener('click',e=>{
   const u=e.target.closest('[data-use]');if(u){pickTpl(u.dataset.use);goStep(1);scrollToBuilder();return}
-  const p=e.target.closest('[data-preview]');if(p)openFull(sample(p.dataset.preview),p.dataset.preview,{});
+  const p=e.target.closest('[data-preview]');if(p){ev('preview');openFull(sample(p.dataset.preview),p.dataset.preview,{share:true})}
 });
 document.querySelectorAll('a[href="#builder"]:not([data-pick])').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();scrollToWiz()}));
 document.querySelectorAll('[data-pick]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();pickTpl(a.dataset.pick);goStep(1,true);scrollToWiz()}));
+async function applyCode(c){const msg=document.getElementById('codeMsg');c=(c||'').trim().toUpperCase();if(!c){state.code=null;msg.textContent='';updateTotal();paintStep();return}
+  msg.textContent='نتحقق من الكود…';try{const r=await fetch('/api/code/'+encodeURIComponent(c));const j=await r.json();if(j.ok){state.code={code:j.code,pct:j.pct};msg.textContent='تم تطبيق خصم '+num(j.pct)+'٪'+(j.label?' · '+j.label:'');msg.className='hint ok'}else{state.code=null;msg.textContent=j.error||'كود الخصم غير صحيح';msg.className='hint bad'}}catch(e){msg.textContent='تعذّر التحقق من الكود، حاول مرة أخرى';msg.className='hint bad'}
+  updateTotal();paintStep()}
+document.getElementById('btnCode').addEventListener('click',()=>applyCode(document.getElementById('f-code').value));
+document.getElementById('f-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyCode(e.target.value)}});
+if(QS.get('code')){document.getElementById('f-code').value=QS.get('code').toUpperCase().slice(0,20);applyCode(QS.get('code'))}
 function scrollToWiz(){const w=document.getElementById('wiz');const top=w.getBoundingClientRect().top+scrollY-80;window.scrollTo({top:Math.max(0,top),behavior:RM?'auto':'smooth'})}
 function scrollToBuilder(){scrollToWiz()}
 
@@ -2080,7 +2099,8 @@ function renderText(){
 }
 function pickTpl(k){state.tpl=k;syncChips();renderFull()}
 function tier(){return TPL[state.tpl].tier}
-function updateTotal(){document.getElementById('totalLbl').textContent=money(PRICE[tier()])}
+function curPrice(){const b=PRICE[tier()];return state.code&&!editMode?Math.max(1000,Math.round(b*(100-state.code.pct)/100/250)*250):b}
+function updateTotal(){document.getElementById('totalLbl').textContent=money(curPrice())}
 
 form.addEventListener('input',e=>{
   const t=e.target;
@@ -2211,11 +2231,12 @@ function paintStep(){
   if(!strong&&!pv.paused){pv.pause();pvUI(false)}
   btnBack.style.visibility=step>1&&step<5?'visible':'hidden';
   document.getElementById('wzFoot').style.display=step===5?'none':'flex';
-  if(step===4){btnNext.textContent=editMode?'احفظ التعديلات':'ادفع '+money(PRICE[tier()])+' د.ع عبر Wayl';buildSummary();agreeState()}
+  if(step===4){btnNext.textContent=editMode?'احفظ التعديلات':'ادفع '+money(curPrice())+' د.ع عبر Wayl';buildSummary();agreeState()}
   else{btnNext.textContent='التالي';btnNext.disabled=false}
   msg.textContent='';updateTotal();
 }
-function goStep(n,noScroll){const changed=n!==step;step=n;paintStep();if(changed&&!noScroll){const t=document.getElementById('wiz').getBoundingClientRect().top;if(t<70||t>innerHeight*.35)scrollToWiz()}}
+function ev(e){try{const k='nq-ev-'+e;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');if(!LIVE_HOST)return;fetch('/api/ev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({e}),keepalive:true}).catch(()=>{})}catch(x){}}
+function goStep(n,noScroll){if(n>=2&&n<=4)ev('step'+n);const changed=n!==step;step=n;paintStep();if(changed&&!noScroll){const t=document.getElementById('wiz').getBoundingClientRect().top;if(t<70||t>innerHeight*.35)scrollToWiz()}}
 function agreeState(){btnNext.disabled=![...form.querySelectorAll('.agree')].every(c=>c.checked)}
 form.querySelectorAll('.agree').forEach(c=>c.addEventListener('change',agreeState));
 function summaryHTML(){
@@ -2228,7 +2249,7 @@ function summaryHTML(){
 <div><span>المكان</span><b>${esc(state.venue)}</b></div>
 <div><span>الأغنية</span><b>${occOf(state.type).kind==='mourning'?'بدون':strong?(music.file?'ملف مرفوع':state.yt&&state.yt.id?`يوتيوب · من ${toMMSS(state.yt.start)}${state.yt.end?' إلى '+toMMSS(state.yt.end):''}`:'بدون أغنية'):'غير متاحة في الفضية'}</b></div>${t.tier==='diamond'?'<div><span>إضافات</span><b>اسم كل ضيف · تأكيد الحضور · التقويم</b></div>':t.tier==='gold'?'<div><span>إضافات</span><b>تأكيد الحضور ولوحة الردود</b></div>':''}
 <div><span>الرابط</span><b class="ltr">${DOMAIN}/${esc(state.slug)}</b></div>
-<div><span>المبلغ</span><b class="num">${money(PRICE[t.tier])} د.ع</b></div>`;
+<div><span>المبلغ</span><b class="num">${state.code&&!editMode?`<s style="opacity:.5;font-weight:400">${money(PRICE[t.tier])}</s> `:''}${money(curPrice())} د.ع</b></div>`;
 }
 function buildSummary(){document.getElementById('summary').innerHTML=summaryHTML()}
 function validate1(){
@@ -2245,7 +2266,7 @@ btnNext.addEventListener('click',()=>{
   else if(step===4&&editMode){saveEdit()}
   else if(step===4){document.getElementById('paySummary').innerHTML=summaryHTML();document.getElementById('payBtns').style.display='grid';document.getElementById('payWait').style.display='none';document.getElementById('payMsg').textContent='';
     document.getElementById('btnPaid').hidden=LIVE;
-    document.getElementById('btnGoPay').textContent=LIVE?'ادفع '+money(PRICE[tier()])+' د.ع عبر Wayl':'الدفع متاح على الموقع الرسمي';
+    document.getElementById('btnGoPay').textContent=LIVE?'ادفع '+money(curPrice())+' د.ع عبر Wayl':'الدفع متاح على الموقع الرسمي';
     document.getElementById('btnGoPay').disabled=!LIVE;
     open('payModal')}
 });
@@ -2274,7 +2295,7 @@ function showSuccess(slug,info){
     if(info.editUntil)document.getElementById('editUntil').textContent='صالح حتى '+new Intl.DateTimeFormat(L,{weekday:'long',hour:'numeric',minute:'2-digit'}).format(info.editUntil);
     saveMine({slug,url:finalURL,edit:editURL,panel:info.rsvp?panelURL:'',editUntil:info.editUntil||0,title:(occOf(info.type).name)+' · '+(info.groom||''),at:Date.now()});
     ob.hidden=false}else ob.hidden=true;
-  document.getElementById('btnOpen2').onclick=()=>{if(LIVE)location.href=finalURL;else openFull(state,state.tpl,{song:music.url,start:music.start})};
+  document.getElementById('btnOpen2').onclick=()=>{if(LIVE)location.href=finalURL;else openFull(state,state.tpl,{song:music.url,start:music.start,share:true})};
   goStep(5);
   setTimeout(()=>document.querySelector('.wiz').scrollIntoView({block:'start'}),60);
   bar.querySelectorAll('li').forEach(li=>{li.classList.remove('on');li.classList.add('done');li.querySelector('b').textContent='✓'});
@@ -2288,20 +2309,31 @@ document.getElementById('btnMine').addEventListener('click',()=>{
   open('mineModal');
 });
 document.addEventListener('click',e=>{if(e.target.closest('#btnTerms,[data-terms]')){e.preventDefault();open('termsModal')}});
-const SUPPORT_WA='';
-if(SUPPORT_WA){const w=document.getElementById('waFloat');w.href='https://wa.me/'+SUPPORT_WA.replace(/\D/g,'').replace(/^0/,'964');w.hidden=false}
+const SUPPORT_WA='9647745551999';
+function sharePreview(s,k){ev('share');
+  const q=new URLSearchParams({demo:k});const g=(s.groom||'').trim(),b=(s.bride||'').trim();if(g)q.set('a',g.slice(0,40));if(b&&!s.hideBride)q.set('b',b.slice(0,40));if(s.type)q.set('t',s.type);
+  const url=location.origin+'/?'+q.toString(),text='شوف شلون راح تكون دعوتنا 👀';
+  if(navigator.share){navigator.share({title:'معاينة دعوة · نقش',text,url}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener')}}
+(()=>{const k=QS.get('demo');if(!k||!TPL[k]||GUEST_SLUG)return;const s=sample(k);const a=(QS.get('a')||'').slice(0,40),b=(QS.get('b')||'').slice(0,40),t=QS.get('t');
+  if(a)s.groom=a;if(b)s.bride=b;if(t&&OCC.some(o=>o.id===t))s.type=t;
+  setTimeout(()=>openFull(s,k,{demo:true}),400);
+  document.getElementById('demoCta').addEventListener('click',e=>{e.preventDefault();close(document.getElementById('fullView'));pickTpl(k);
+    if(a){const f=document.getElementById('f-groom');f.value=a;f.dispatchEvent(new Event('input',{bubbles:true}))}if(b){const f=document.getElementById('f-bride');f.value=b;f.dispatchEvent(new Event('input',{bubbles:true}))}
+    goStep(1,true);scrollToWiz()})})();
+if(!GUEST_SLUG&&(PATH===''||PATH==='/'))ev('view');
+if(SUPPORT_WA){const w=document.getElementById('waFloat');w.href='https://wa.me/'+SUPPORT_WA.replace(/\D/g,'').replace(/^0/,'964')+'?text='+encodeURIComponent('مرحبًا، لدي استفسار عن دعوات نقش');w.hidden=GUEST_SLUG?true:false}
 document.getElementById('btnPaid').addEventListener('click',()=>{
   waitUI(true,'محاكاة الدفع…');
   setTimeout(()=>{close(document.getElementById('payModal'));waitUI(false);showSuccess(state.slug)},1200);
 });
-document.getElementById('btnGoPay').addEventListener('click',async()=>{
+document.getElementById('btnGoPay').addEventListener('click',async()=>{ev('pay');
   if(!LIVE)return;
   payMsg.textContent='';waitUI(true,'نُجهّز صفحة الدفع…');
   try{
     const fd=new FormData();
     const strong=songOK(tier());
     const mournP=occOf(state.type).kind==='mourning';
-    fd.append('data',JSON.stringify({tpl:state.tpl,type:state.type,family:state.family,groom:state.groom,bride:state.bride,hideBride:state.hideBride,date:state.date,time:state.time,venue:state.venue,area:state.area,note:state.note,verseMode:state.verseMode||'quran',lang:state.lang||'ar',countdown:state.countdown,slug:state.slug,from:refFrom(),songStart:music.start||0,yt:(strong&&!mournP&&!music.file&&state.yt&&state.yt.id)?state.yt:null}));
+    fd.append('data',JSON.stringify({tpl:state.tpl,type:state.type,family:state.family,groom:state.groom,bride:state.bride,hideBride:state.hideBride,date:state.date,time:state.time,venue:state.venue,area:state.area,note:state.note,verseMode:state.verseMode||'quran',lang:state.lang||'ar',countdown:state.countdown,slug:state.slug,from:refFrom(),code:state.code?state.code.code:'',songStart:music.start||0,yt:(strong&&!mournP&&!music.file&&state.yt&&state.yt.id)?state.yt:null}));
     if(strong&&!mournP&&music.file){waitUI(true,'نرفع أغنيتك…');fd.append('song',music.file,music.file.name)}
     const r=await fetch('/api/orders',{method:'POST',body:fd});
     const j=await r.json().catch(()=>({}));
@@ -2330,8 +2362,8 @@ async function confirmPayment(ref){
 document.getElementById('btnCopy').addEventListener('click',async function(){
   try{await navigator.clipboard.writeText(finalURL);this.textContent='تم النسخ ✓'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('finalLink'));const s=getSelection();s.removeAllRanges();s.addRange(r);this.textContent='انسخه يدويًا'}
 });
-document.getElementById('btnFullM').addEventListener('click',()=>openFull(state,state.tpl,{song:music.url,start:music.start}));
-document.getElementById('btnFull').addEventListener('click',()=>openFull(state,state.tpl,{song:music.url,start:music.start}));
+document.getElementById('btnFullM').addEventListener('click',()=>openFull(state,state.tpl,{song:music.url,start:music.start,share:true}));
+document.getElementById('btnFull').addEventListener('click',()=>openFull(state,state.tpl,{song:music.url,start:music.start,share:true}));
 
 /* ---------- overlays ---------- */
 function open(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden'}
@@ -2402,6 +2434,8 @@ function openFull(s,k,o={}){
   }
   op.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();op.click()}});
   observe(ff);
+  const sh=document.getElementById('sharePv');sh.hidden=!o.share;sh.onclick=()=>sharePreview(s,k);
+  document.getElementById('demoCta').hidden=!o.demo;
   open('fullView');tick();
   setTimeout(()=>op.focus({preventScroll:true}),50);
 }
@@ -2477,7 +2511,7 @@ async function panelBoot(){
 
 /* ---------- edit within 24h ---------- */
 var editMode=null;
-async function editBoot(){
+async function editBoot(){document.getElementById('codeBox').hidden=true;
   const slug=(QS.get('s')||'').toLowerCase(),key=QS.get('k')||'';
   document.body.classList.add('edit-mode');LIVE=true;DOMAIN=location.host;
   try{
@@ -2525,6 +2559,13 @@ async function adminBoot(){
       const tiles=pp.querySelectorAll('.pp-tiles div');
       const by=t=>paid.filter(o=>o.tier===t).length;
       [[money(rev)+' د.ع','الإيراد'],[num(by('crown')+by('diamond')),'تاج وماسي'],[num(by('gold')),'ذهبي مدفوع'],[num(by('silver')),'فضّي مدفوع']].forEach(([v,l],i)=>{tiles[i].querySelector('b').textContent=v;tiles[i].querySelector('span').textContent=l});
+      const st=j.stats||[],sum=e=>st.reduce((a,r)=>a+(r[e]||0),0),FN=[['view','زيارة'],['preview','معاينة قالب'],['start','بدأ التصميم'],['step4','وصل للدفع'],['pay','ضغط ادفع'],['share','أرسل معاينة']];
+      let fx=document.getElementById('ppFunnel');if(!fx){fx=document.createElement('section');fx.className='pp-card';fx.id='ppFunnel';refCard.parentNode.insertBefore(fx,refCard)}
+      fx.innerHTML='<h2>رحلة الزائر · آخر ١٤ يومًا</h2><div class="pp-tiles">'+FN.map(([e,l])=>`<div class="pp-tile"><b class="num">${num(sum(e))}</b><span>${l}</span></div>`).join('')+'</div><p class="muted-s">اليوم: '+FN.map(([e,l])=>l+' '+num((st[0]||{})[e]||0)).join(' · ')+'</p>';
+      let cx=document.getElementById('ppCodes');if(!cx){cx=document.createElement('section');cx.className='pp-card';cx.id='ppCodes';refCard.parentNode.insertBefore(cx,refCard.nextSibling)}
+      const codes=j.codes||[];
+      cx.innerHTML='<h2>أكواد الخصم للشركاء</h2><p class="muted-s">أعطِ كل قاعة أو مصوّر كودًا خاصًا، وتابع الطلبات التي جاءت منه. رابط جاهز: naqsh.j8ji.com/?code=الكود</p><div class="pp-codeform"><input id="ncCode" placeholder="الكود (مثل HALL1)" dir="ltr" maxlength="20"><input id="ncPct" type="number" min="1" max="70" placeholder="النسبة ٪"><input id="ncLabel" placeholder="الجهة (اختياري)" maxlength="60"><button type="button" class="btn btn-gold btn-sm" id="ncSave">حفظ الكود</button></div><p class="muted-s" id="ncMsg"></p><div class="pp-list">'+(codes.length?codes.map(c=>`<div class="pp-row"><span class="st ${c.paid?'y':'n'}">${num(c.paid)} مدفوع</span><div><b dir="ltr">${esc(c.code)} · ${num(c.pct)}٪</b><p>${esc(c.label||'—')} · ${num(c.orders)} طلب${c.active?'':' · متوقف'}</p></div></div>`).join(''):'<p class="muted-s">لا توجد أكواد بعد.</p>')+'</div>';
+      document.getElementById('ncSave').onclick=async()=>{const m=document.getElementById('ncMsg');m.textContent='جارٍ الحفظ…';try{const r=await fetch('/api/admin/codes?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('ncCode').value,pct:+document.getElementById('ncPct').value,label:document.getElementById('ncLabel').value})});const x=await r.json();m.textContent=x.ok?'حُفظ الكود '+x.code.code+'. حدّث الصفحة لرؤيته في القائمة.':(x.error||'تعذّر الحفظ')}catch(e){m.textContent='تعذّر الحفظ'}};
       const refs=j.refs||[];document.getElementById('ppRefs').innerHTML=refs.length?refs.slice(0,50).map(x=>`<div class="pp-row"><span class="st ${x.paid?'y':'n'}">${num(x.paid)} مدفوع</span><div><b dir="ltr">/${esc(x.slug)}</b><p>${num(x.visits)} زيارة · ${num(x.orders)} طلب</p></div></div>`).join(''):'<p class="muted-s">لا توجد زيارات من الدعوات بعد.</p>';
       const fmt=new Intl.DateTimeFormat(L,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
       document.getElementById('ppList').innerHTML=j.orders.slice(0,200).map(o=>`<div class="pp-row"><span class="st ${o.status==='paid'?'y':'n'}">${o.status==='paid'?'مدفوع':o.status==='failed'?'فشل':'بانتظار الدفع'}</span><div><b>${esc(o.groom||'—')} · ${esc((TPL[o.tpl]||{}).name||o.tpl||'')}</b><p>${money(o.total)} د.ع · ${esc(o.slug||'')}</p></div><time>${fmt.format(o.createdAt)}</time></div>`).join('')||'<p class="muted-s">لا توجد طلبات بعد.</p>';
